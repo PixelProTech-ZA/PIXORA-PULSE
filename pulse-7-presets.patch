@@ -1,0 +1,69 @@
+diff --git a/app.js b/app.js
+index 0715cf4..8ce277a 100644
+--- a/app.js
++++ b/app.js
+@@ -24,6 +24,33 @@ function prepare(){const W=cv.width,H=cv.height;back=document.createElement('can
+ /* ---- the mark: four tiles, two lit and two outlined ---- */
+ function mark(c,x,y,s,lift){const t=s*.46,gap=s*.08;[[0,0,'#7B2FFF',1],[1,0,'#00D4AA',0],[0,1,'#7B2FFF',0],[1,1,'#00D4AA',1]].forEach(([i,j,col,fill],n)=>{const py=y+j*(t+gap)-(lift?lift[n]:0),px=x+i*(t+gap);rr(c,px,py,t,t,t*.19);if(fill){c.fillStyle=col;c.fill()}else{c.fillStyle='#0F0F18';c.fill();c.lineWidth=Math.max(2,t*.05);c.strokeStyle=col;c.stroke();c.beginPath();c.arc(px+t*.76,py+t*.76,t*.055,0,7);c.fillStyle='#00D4AA';c.fill()}})}
+ 
++/* ---- extra dances: drawn around the picture's centre; b = sound bands, k = beat hit, E = energy ---- */
++let tints=null,tintOf=null;
++function tinted(col){if(tintOf!==card){tintOf=card;tints={}}if(!tints[col]){const c=document.createElement('canvas');c.width=card.width;c.height=card.height;const x=c.getContext('2d');x.drawImage(card,0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);tints[col]=c}return tints[col]}
++const FX={
++ vortex(t,b,k,E,cw,ch){const R=Math.hypot(cw,ch)/2,n=11;g.beginPath();g.rect(-cw/2,-ch/2,cw,ch);g.clip();g.drawImage(card,-cw/2,-ch/2);
++  for(let i=n;i>0;i--){const u=i/n;g.save();g.beginPath();g.arc(0,0,R*u*.8,0,7);g.clip();g.rotate(Math.sin(t*1.8-u*4)*(1-u)*1.5*E+k*(1-u)*.8);const s=1+k*.08*(1-u)+b[i%24]*.04*E;g.scale(s,s);g.drawImage(card,-cw/2,-ch/2);g.restore();
++   g.strokeStyle=i%2?'#00D4AA':'#7B2FFF';g.globalAlpha=b[i%24]*E*.7;g.lineWidth=3;g.beginPath();g.arc(0,0,R*u*.8,0,7);g.stroke();g.globalAlpha=1}},
++ kaleido(t,b,k,E,cw,ch){const n=12,a=Math.PI*2/n,R=cw*.6*(1+k*.08);g.rotate(t*.3);
++  for(let i=0;i<n;i++){g.save();g.rotate(i*a);if(i%2)g.scale(1,-1);g.beginPath();g.moveTo(0,0);g.arc(0,0,R,-a/2-.006,a/2+.006);g.closePath();g.clip();const s=.75+b[2]*.15*E;g.translate(R*.5,0);g.rotate(Math.sin(t*.7)*1.2);g.scale(s,s);g.drawImage(card,-cw/2+Math.sin(t*.9)*cw*.12,-ch/2+Math.cos(t*.6)*ch*.12);g.restore()}
++  g.lineWidth=6;g.strokeStyle='#00D4AA';g.beginPath();g.arc(0,0,R,0,7);g.stroke()},
++ shatter(t,b,k,E,cw,ch){const C=4,R=6,tw=cw/C,th=ch/R;
++  for(let j=0;j<R;j++)for(let i=0;i<C;i++)for(let h=0;h<2;h++){const x=-cw/2+i*tw,y=-ch/2+j*th,p=h?[[x+tw,y],[x+tw,y+th],[x,y+th]]:[[x,y],[x+tw,y],[x,y+th]],mx=(p[0][0]+p[1][0]+p[2][0])/3,my=(p[0][1]+p[1][1]+p[2][1])/3,seed=Math.sin(i*12.9+j*78.2+h*37.7),fly=k*E*(.22+.18*seed);
++   g.save();g.translate(mx*(1+fly),my*(1+fly));g.rotate(k*E*seed*1.1);g.beginPath();p.forEach(([px,py],n)=>n?g.lineTo(px-mx,py-my):g.moveTo(px-mx,py-my));g.closePath();g.save();g.clip();g.drawImage(card,-cw/2-mx,-ch/2-my);g.restore();
++   if(k>.05){g.strokeStyle=h?'#00D4AA':'#7B2FFF';g.lineWidth=3*Math.min(1,k*2);g.stroke()}g.restore()}},
++ glitch(t,b,k,E,cw,ch){const step=Math.floor(t*10),n=18,sh=ch/n,off=(6+k*46)*E;g.scale(1+k*.05,1+k*.05);
++  g.globalAlpha=.55;g.drawImage(tinted('#00D4AA'),-cw/2-off,-ch/2);g.drawImage(tinted('#7B2FFF'),-cw/2+off,-ch/2);g.globalAlpha=1;g.drawImage(card,-cw/2,-ch/2);
++  for(let i=0;i<n;i++){const r=Math.sin(i*91.7+step*47.3);if(Math.abs(r)<.72)continue;const x=r*(k*90+b[i]*40)*E;g.drawImage(card,0,i*sh,cw,sh,-cw/2+x,-ch/2+i*sh,cw,sh);g.fillStyle=r>0?'#00D4AA':'#7B2FFF';g.fillRect(-cw/2+x,-ch/2+i*sh,cw,3)}},
++ tunnel(t,b,k,E,cw,ch){const n=9;for(let i=0;i<n;i++){const z=(i/n+t*.22)%(1),s=.12+z*z*1.15+k*.04;g.save();g.rotate((1-z)*Math.sin(t*.8)*1.6*E);g.scale(s,s);g.globalAlpha=Math.min(1,z*4)*(z>.85?(1-z)/.15:1);g.drawImage(card,-cw/2,-ch/2);g.strokeStyle=i%2?'#00D4AA':'#7B2FFF';g.lineWidth=10;g.strokeRect(-cw/2,-ch/2,cw,ch);g.restore()}
++  const s=.55+k*.09*E;g.scale(s,s);g.shadowColor='#00D4AA';g.shadowBlur=30;g.drawImage(card,-cw/2,-ch/2)},
++ flip(t,b,k,E,cw,ch){const C=3,R=4,tw=cw/C,th=ch/R;g.scale(1+k*.04,1+k*.04);
++  for(let j=0;j<R;j++)for(let i=0;i<C;i++){const c=(t*.55+(i+j)*.09)%2,a=c<.6?c/.6*Math.PI*2:0,w=Math.cos(a),lift=1+Math.abs(Math.sin(a))*.18+b[(i+j*3)%20]*.06*E;
++   g.save();g.translate(-cw/2+i*tw+tw/2,-ch/2+j*th+th/2);g.scale(Math.max(.02,Math.abs(w))*lift,lift);if(w>0)g.drawImage(card,i*tw,j*th,tw,th,-tw/2+2,-th/2+2,tw-4,th-4);else{g.fillStyle=(i+j)%2?'#00D4AA':'#7B2FFF';rr(g,-tw/2+2,-th/2+2,tw-4,th-4,14);g.fill()}g.restore()}},
++ towers(t,b,k,E,cw,ch){const n=16,sw=cw/n;
++  for(let i=0;i<n;i++){const v=b[Math.min(i,n-1-i)]*E,y=Math.sin(t*4+i*.55)*ch*.025*E-v*ch*.09-k*ch*.03*E,x=-cw/2+i*sw;g.drawImage(card,i*sw,0,sw,ch,x+1,-ch/2+y,sw-2,ch);g.fillStyle=i%2?'#00D4AA':'#7B2FFF';g.fillRect(x+1,-ch/2+y-10,sw-2,7);
++   g.globalAlpha=.25;g.fillRect(x+1,ch/2+y+6,sw-2,10+v*ch*.14);g.globalAlpha=1}}
++};
++
+ /* ---- one frame, same code for preview and export ---- */
+ function frame(t){const W=cv.width,H=cv.height,f=S.an?clamp(Math.floor(t*FPS),0,S.an.hit.length-1):0,E=$('#energy').value/100;
+  const b=S.an?S.an.bands[f]:new Float32Array(24),k=S.an?S.an.hit[f]*E:0;
+@@ -38,6 +65,7 @@ function frame(t){const W=cv.width,H=cv.height,f=S.an?clamp(Math.floor(t*FPS),0,
+    g.fillStyle='#111';rr(g,-tw/2+2,-th/2+2,tw-4,th-4,10*k+1);g.fill();g.shadowBlur=0;g.clip();g.drawImage(card,i*tw,j*th,tw,th,-tw/2,-th/2,tw,th);g.restore()}}
+  else if(S.style==='ribbon'){g.rotate(Math.sin(t*2.1)*.015*E);g.scale(1+k*.025,1-k*.012);const sh=2,n=Math.ceil(ch/sh),low=(b[0]+b[1]+b[2]+b[3]+b[4])/5,amp=(7+low*16+k*9)*E;
+   for(let i=0;i<n;i++){const y=i*sh,h=Math.min(sh,ch-y),x=Math.sin(y/ch*Math.PI*3+t*5)*amp;g.drawImage(card,0,y,cw,h,-cw/2+x,-ch/2+y,cw,h+.6)}}
++ else if(FX[S.style])FX[S.style](t,b,k,E,cw,ch);
+  else{const hop=-k*52+Math.sin(t*2.6)*10*E,turn=Math.sin(t*1.25)*E;g.translate(0,hop);g.rotate(Math.sin(t*2.6)*.04*E);
+   const n=48,sw=cw/n;for(let i=0;i<n;i++){const u=i/n-.5,depth=1+u*turn*.16,x=u*cw*(1-Math.abs(turn)*.07);g.drawImage(card,i*sw,0,sw,ch,x,-ch/2*depth,sw*(1-Math.abs(turn)*.07)+1.2,ch*depth*(1+k*.03))}
+   for(let i=0;i<96;i++){const a=i/96*Math.PI*2+t*.35,v=b[i%24]*E,rx=cw*.6,ry=ch*.6,x=Math.cos(a)*rx,y=Math.sin(a)*ry;g.strokeStyle=i%2?'#00D4AA':'#7B2FFF';g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(x*(1+v*.16),y*(1+v*.16));g.stroke()}}
+diff --git a/index.html b/index.html
+index a05f7fc..b847b32 100644
+--- a/index.html
++++ b/index.html
+@@ -35,7 +35,7 @@ aside{position:sticky;top:12px;perspective:1100px}
+  <div class="step" id="s1"><h2>PICTURE</h2><label class="pick">Choose a picture<input type="file" id="photo" accept="image/*"></label></div>
+  <div class="step" id="s2"><h2>SOUND</h2><label class="pick">Choose a song<input type="file" id="song" accept="audio/*"></label>
+   <label class="sl">Start the song at <b id="startTxt">0:00</b><input type="range" id="start" min="0" max="0" value="0"></label></div>
+- <div class="step ok"><h2>DANCE</h2><div class="row" data-g="style"><button data-v="tiles" aria-pressed="true">Tile Jive</button><button data-v="ribbon">Ribbon Wave</button><button data-v="orbit">Orbit Bounce</button></div>
++ <div class="step ok"><h2>DANCE</h2><div class="row" data-g="style"><button data-v="tiles" aria-pressed="true">Tile Jive</button><button data-v="ribbon">Ribbon Wave</button><button data-v="orbit">Orbit Bounce</button><button data-v="vortex" aria-pressed="false">Vortex</button><button data-v="kaleido" aria-pressed="false">Kaleidoscope</button><button data-v="shatter" aria-pressed="false">Shatter</button><button data-v="glitch" aria-pressed="false">Glitch Pop</button><button data-v="tunnel" aria-pressed="false">Infinity Tunnel</button><button data-v="flip" aria-pressed="false">Flip Frenzy</button><button data-v="towers" aria-pressed="false">Beat Towers</button></div>
+   <label class="sl">Energy<input type="range" id="energy" min="20" max="160" value="100"></label></div>
+  <div class="step ok"><h2>LENGTH AND SHAPE</h2><div class="row" data-g="len"><button data-v="30" aria-pressed="true">30 sec</button><button data-v="60">1 min</button></div>
+   <div class="row" data-g="shape" style="margin-top:8px"><button data-v="tall" aria-pressed="true">Tall 9:16</button><button data-v="square">Square 1:1</button></div></div>
+diff --git a/sw.js b/sw.js
+index 10faa17..498510f 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,4 +1,4 @@
+-const V='pulse-v2',FILES=['./','index.html','app.js','engine.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
++const V='pulse-v3',FILES=['./','index.html','app.js','engine.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+ self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('pulse-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+ self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request).then(h=>h||fetch(e.request)))});
